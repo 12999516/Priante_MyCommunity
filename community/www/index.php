@@ -1,5 +1,5 @@
 <?php
-// Connessione a MySQL con PDO tramite variabili d'ambiente Docker
+session_start();
 $host = getenv('DB_HOST') ?: 'db';
 $db   = getenv('DB_NAME') ?: 'community';
 $user = getenv('DB_USER') ?: 'studente';
@@ -10,27 +10,65 @@ $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8mb4", $user, $pass, [
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
 ]);
 
-$p = $_GET['p'] ?? 'home';
+$pdo->exec("CREATE TABLE IF NOT EXISTS UTENTE (ID_UTENTE INT AUTO_INCREMENT PRIMARY KEY, USERNAME VARCHAR(50) UNIQUE NOT NULL, PASSWORD VARCHAR(255) NOT NULL)");
 
-// Inserimento Post
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inserisci'])) {
-    $titolo = trim($_POST['titolo'] ?? '');
-    $contenuto = trim($_POST['contenuto'] ?? '');
-    if ($titolo !== '' && $contenuto !== '') {
-        $stmt = $pdo->prepare("INSERT INTO POST (ID_POST, TITOLO, CONTENUTO, DATA_CREAZIONE) 
-                               SELECT COALESCE(MAX(ID_POST), 0) + 1, :titolo, :contenuto, CURDATE() FROM POST");
-        $stmt->execute([':titolo' => $titolo, ':contenuto' => $contenuto]);
+$p = $_GET['p'] ?? 'home';
+$msg = isset($_GET['reg']) ? 'Registrazione completata! Effettua il login.' : '';
+
+if ($p === 'logout') {
+    session_destroy();
+    header('Location: index.php');
+    exit;
+}
+
+// Accesso a inserimento ed eliminazione consentito solo dopo il login
+if (($p === 'inserisci' || isset($_POST['inserisci']) || isset($_POST['elimina_id'])) && empty($_SESSION['utente'])) {
+    header('Location: index.php?p=login');
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($_POST['registrati'])) {
+        $u = trim($_POST['user'] ?? '');
+        $pw = $_POST['pass'] ?? '';
+        if ($u !== '' && $pw !== '') {
+            $stmt = $pdo->prepare("SELECT 1 FROM UTENTE WHERE USERNAME = :u");
+            $stmt->execute([':u' => $u]);
+            if ($stmt->fetch()) {
+                $msg = 'Nome utente già esistente.';
+            } else {
+                $pdo->prepare("INSERT INTO UTENTE (USERNAME, PASSWORD) VALUES (:u, :p)")
+                    ->execute([':u' => $u, ':p' => password_hash($pw, PASSWORD_DEFAULT)]);
+                header('Location: index.php?p=login&reg=1');
+                exit;
+            }
+        }
+    } elseif (isset($_POST['login'])) {
+        $u = trim($_POST['user'] ?? '');
+        $pw = $_POST['pass'] ?? '';
+        $stmt = $pdo->prepare("SELECT * FROM UTENTE WHERE USERNAME = :u");
+        $stmt->execute([':u' => $u]);
+        $row = $stmt->fetch();
+        if ($row && password_verify($pw, $row['PASSWORD'])) {
+            $_SESSION['utente'] = $row['USERNAME'];
+            header('Location: index.php');
+            exit;
+        }
+        $msg = 'Nome utente o password errati.';
+    } elseif (isset($_POST['inserisci'])) {
+        $titolo = trim($_POST['titolo'] ?? '');
+        $contenuto = trim($_POST['contenuto'] ?? '');
+        if ($titolo !== '' && $contenuto !== '') {
+            $pdo->prepare("INSERT INTO POST (ID_POST, TITOLO, CONTENUTO, DATA_CREAZIONE) SELECT COALESCE(MAX(ID_POST), 0) + 1, :titolo, :contenuto, CURDATE() FROM POST")
+                ->execute([':titolo' => $titolo, ':contenuto' => $contenuto]);
+            header('Location: index.php');
+            exit;
+        }
+    } elseif (isset($_POST['elimina_id'])) {
+        $pdo->prepare("DELETE FROM POST WHERE ID_POST = :id")->execute([':id' => $_POST['elimina_id']]);
         header('Location: index.php');
         exit;
     }
-}
-
-// Eliminazione Post
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['elimina_id'])) {
-    $stmt = $pdo->prepare("DELETE FROM POST WHERE ID_POST = :id");
-    $stmt->execute([':id' => $_POST['elimina_id']]);
-    header('Location: index.php');
-    exit;
 }
 ?>
 <!DOCTYPE html>
@@ -41,15 +79,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['elimina_id'])) {
 </head>
 <body>
     <h1>NVIDIA COMMUNITY</h1>
-    
-    <!-- Pulsanti di navigazione in Home Page -->
     <nav>
         <a href="index.php"><button type="button">Home</button></a>
         <a href="index.php?p=inserisci"><button type="button">Aggiungi</button></a>
+        <?php if (!empty($_SESSION['utente'])): ?>
+            | Utente: <strong><?= htmlspecialchars($_SESSION['utente']) ?></strong>
+            <a href="index.php?p=logout"><button type="button">Logout</button></a>
+        <?php else: ?>
+            <a href="index.php?p=login"><button type="button">Login</button></a>
+            <a href="index.php?p=registrati"><button type="button">Registrati</button></a>
+        <?php endif; ?>
     </nav>
     <hr>
 
-    <?php if ($p === 'inserisci'): ?>
+    <?php if ($msg): ?><p><strong><?= htmlspecialchars($msg) ?></strong></p><?php endif; ?>
+
+    <?php if ($p === 'login'): ?>
+        <h2>Login</h2>
+        <form method="POST">
+            <p><label>Username:<br><input type="text" name="user" required></label></p>
+            <p><label>Password:<br><input type="password" name="pass" required></label></p>
+            <p><button type="submit" name="login">Accedi</button></p>
+        </form>
+        <p>Non hai un account? <a href="index.php?p=registrati">Registrati</a></p>
+
+    <?php elseif ($p === 'registrati'): ?>
+        <h2>Registrazione</h2>
+        <form method="POST">
+            <p><label>Username:<br><input type="text" name="user" required></label></p>
+            <p><label>Password:<br><input type="password" name="pass" required></label></p>
+            <p><button type="submit" name="registrati">Registrati</button></p>
+        </form>
+        <p>Hai già un account? <a href="index.php?p=login">Accedi</a></p>
+
+    <?php elseif ($p === 'inserisci'): ?>
         <h2>Aggiungi Nuovo Post</h2>
         <form method="POST">
             <p><label>Titolo:<br><input type="text" name="titolo" required size="50"></label></p>
@@ -69,10 +132,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['elimina_id'])) {
                 <h3><?= htmlspecialchars($row['TITOLO']) ?></h3>
                 <p><?= nl2br(htmlspecialchars($row['CONTENUTO'])) ?></p>
                 <p><small>Data: <?= htmlspecialchars($row['DATA_CREAZIONE']) ?></small></p>
-                <form method="POST" onsubmit="return confirm('Sei sicuro di voler eliminare questo post?');">
-                    <input type="hidden" name="elimina_id" value="<?= $row['ID_POST'] ?>">
-                    <button type="submit">Elimina</button>
-                </form>
+                <?php if (!empty($_SESSION['utente'])): ?>
+                    <form method="POST" onsubmit="return confirm('Sei sicuro di voler eliminare questo post?');">
+                        <input type="hidden" name="elimina_id" value="<?= $row['ID_POST'] ?>">
+                        <button type="submit">Elimina</button>
+                    </form>
+                <?php endif; ?>
                 <hr>
             </article>
         <?php endforeach; endif; ?>

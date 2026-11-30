@@ -31,7 +31,6 @@ services:
       retries: 20
       start_period: 30s
 
-  # Interfaccia web per amministrare MySQL.
   phpmyadmin:
     image: phpmyadmin:5-apache
     ports:
