@@ -1,0 +1,131 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #f4f6f8;
+    color: #1c1c1c;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 20px;
+    line-height: 1.5;
+}
+
+h1 {
+    color: #111;
+    border-bottom: 3px solid #76b900;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+nav a {
+    text-decoration: none;
+}
+
+button {
+    background-color: #1a1a1b;
+    color: #ffffff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+button:hover {
+    background-color: #76b900;
+    color: #000000;
+}
+
+article {
+    background-color: #ffffff;
+    border: 1px solid #dce0e4;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+}
+
+article h3 {
+    margin-top: 0;
+    margin-bottom: 8px;
+}
+
+.azioni {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.azioni form {
+    margin: 0;
+}
+
+.btn-voto {
+    background-color: #e9ecef;
+    color: #1c1c1c;
+}
+
+.btn-voto.attivo {
+    background-color: #76b900;
+    color: #000000;
+    font-weight: bold;
+}
+
+.btn-elimina {
+    background-color: #d9534f;
+    color: #ffffff;
+}
+
+.btn-elimina:hover {
+    background-color: #b52b27;
+    color: #ffffff;
+}
+
+.box-form {
+    background-color: #ffffff;
+    border: 1px solid #dce0e4;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+input[type="text"],
+input[type="password"],
+textarea {
+    width: 100%;
+    padding: 8px 10px;
+    margin-top: 4px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+button[type="submit"].btn-invia {
+    background-color: #76b900;
+    color: #000000;
+    font-weight: bold;
+}
+
+.msg {
+    background-color: #fff3cd;
+    border: 1px solid #ffeeba;
+    padding: 10px 14px;
+    border-radius: 5px;
+    margin-bottom: 16px;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid #dce0e4;
+    margin: 16px 0;
+}
